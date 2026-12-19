@@ -73,7 +73,7 @@ export default function Home({ open, example, book }: Props) {
             </button>
           </div>
           <small>
-            MP4, MOV or WebM <span>·</span> Up to 2 minutes
+            MP4, MOV or WebM <span>·</span> Up to 15 minutes
           </small>
         </div>
         <button
