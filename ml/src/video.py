@@ -10,7 +10,7 @@ def process(path,language='auto'):
     if not torch.cuda.is_available():raise RuntimeError('Select a GPU runtime and rerun setup.')
     clip=Path(path).resolve()
     duration=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',str(clip)]))
-    if not 0<duration<=120:raise ValueError('Use a clip up to 120 seconds for this demo.')
+    if not 0 < seconds <= 900:raise ValueError("Choose a video up to 15 minutes")
     with open(clip,'rb') as f:
         h=hashlib.sha256()
         for chunk in iter(lambda:f.read(1048576),b''):h.update(chunk)
