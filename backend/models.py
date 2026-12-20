@@ -4,6 +4,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from .config import MAX_SECONDS
+
 Short = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 Line = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1200)]
 
@@ -21,7 +23,7 @@ class EditStep(Input):
     source: int | None = Field(default=None, ge=0)
     instruction: Line
     cue: str = Field(default="", max_length=500)
-    moment: float = Field(ge=0, le=120)
+    moment: float = Field(ge=0, le=MAX_SECONDS)
     checked: bool = False
 
 

@@ -9,7 +9,7 @@ import {
   Video,
   X,
 } from "lucide-react";
-import { api, Config, message, stamp } from "../lib/api";
+import { api, Config, message, stamp, videoLimits } from "../lib/api";
 
 type Props = {
   camera: boolean;
@@ -18,6 +18,7 @@ type Props = {
   done: (id: string) => void;
 };
 export default function Capture({ camera, config, close, done }: Props) {
+  const { maxBytes, maxSeconds, size, label } = videoLimits(config);
   const dialog = useRef<HTMLDialogElement>(null),
     input = useRef<HTMLInputElement>(null);
   const player = useRef<HTMLVideoElement>(null),
@@ -99,17 +100,18 @@ export default function Capture({ camera, config, close, done }: Props) {
     const clock = setInterval(() => {
       const elapsed = Math.floor((Date.now() - start) / 1000);
       setSeconds(elapsed);
-      if (elapsed >= 119 && recorder.current?.state === "recording")
+      // Leave one second for the recorder's final chunk.
+      if (elapsed >= maxSeconds - 1 && recorder.current?.state === "recording")
         recorder.current.stop();
     }, 250);
     return () => clearInterval(clock);
-  }, [recording]);
+  }, [recording, maxSeconds]);
   function choose(value?: File) {
     if (!value) return;
     setLive(false);
     setError("");
-    if (value.size === 0 || value.size > (config?.maxBytes ?? 104857600)) {
-      setError("Choose a nonempty video up to 100 MB.");
+    if (value.size === 0 || value.size > maxBytes) {
+      setError(`Choose a nonempty video up to ${size}.`);
       return;
     }
     setFile(value);
@@ -283,7 +285,7 @@ export default function Capture({ camera, config, close, done }: Props) {
             >
               {drag ? <FileVideo /> : <Upload />}
               <strong>Choose a video or drop it here</strong>
-              <small>MP4, MOV or WebM · 100 MB · 2 min max</small>
+              <small>MP4, MOV or WebM · {label}</small>
             </button>
             <button
               type="button"

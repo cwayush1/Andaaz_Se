@@ -4,7 +4,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.config import Settings
+from backend.config import MAX_BYTES, Settings
 from backend.main import create_app
 from backend.media import ffmpeg
 
@@ -65,13 +65,27 @@ def test_disallow_cross_site(client):
     )
 
 
+def test_video_limits(client):
+    config = client.get("/api/config").json()
+    assert config["maxBytes"] == 2 * 1024**3
+    assert config["maxSeconds"] == 900
+
+
 def test_reject_large_request(client):
     assert (
         client.post(
-            "/api/recipes", headers={"Content-Length": str(103 * 1024**2)}, content=b"x"
+            "/api/recipes", headers={"Content-Length": str(MAX_BYTES + 65537)}, content=b"x"
         ).status_code
         == 413
     )
+
+
+def test_video_size_excludes_multipart_fields(client, video, monkeypatch):
+    monkeypatch.setattr("backend.main.MAX_BYTES", len(video))
+    _, row = submit(client, video)
+    assert row["state"] == "ready"
+    too_large = client.post("/api/recipes", files={"video": ("video.mp4", video + b"x")})
+    assert too_large.status_code == 413
 
 
 def test_mislabeled_file(client):

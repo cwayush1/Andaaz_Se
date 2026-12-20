@@ -8,8 +8,8 @@ ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
 # Use the ordinary HTTPS downloader on campus networks and behind proxies.
 os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
-MAX_BYTES = 100 * 1024 * 1024
-MAX_SECONDS = 120
+MAX_BYTES = 2 * 1024**3
+MAX_SECONDS = 15 * 60
 
 
 @dataclass(frozen=True)
