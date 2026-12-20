@@ -8,6 +8,8 @@ services:
       - speech:/models
     environment:
       ENGINE: cpu
+      # Spool uploads on disk so the 512 MiB /tmp mount cannot truncate large videos.
+      TMPDIR: /data
       WHISPER_MODEL: ${WHISPER_MODEL:-base}
       RETENTION_DAYS: ${RETENTION_DAYS:-30}
     restart: unless-stopped

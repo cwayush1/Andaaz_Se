@@ -18,7 +18,7 @@ def container(header: bytes):
     raise ClipError("Choose an MP4, MOV or WebM video.")
 
 
-def ffmpeg(*args, timeout=150):
+def ffmpeg(*args, timeout=2 * MAX_SECONDS):
     subprocess.run(
         [
             imageio_ffmpeg.get_ffmpeg_exe(),
@@ -95,7 +95,9 @@ def normalize(folder: Path):
             if not video.streams.video or duration < 0.4:
                 raise ClipError("No usable video. Record at least half a second.")
             if duration > MAX_SECONDS + 0.02:
-                raise ClipError("This clip is longer than two minutes. Trim it and try again.")
+                raise ClipError(
+                    f"This clip is longer than {MAX_SECONDS // 60} minutes. Trim it and try again."
+                )
             has_audio = bool(video.streams.audio)
         ffmpeg(
             "-i",

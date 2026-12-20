@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .config import MAX_BYTES, ROOT, Settings
+from .config import MAX_BYTES, MAX_SECONDS, ROOT, Settings
 from .media import container
 from .models import ClipError, Edit
 from .store import Store
@@ -107,7 +107,12 @@ def create_app(settings: Settings | None = None):
 
     @api.get("/api/config")
     def config():
-        return {"engine": settings.engine, "days": settings.days, "maxBytes": MAX_BYTES}
+        return {
+            "engine": settings.engine,
+            "days": settings.days,
+            "maxBytes": MAX_BYTES,
+            "maxSeconds": MAX_SECONDS,
+        }
 
     @api.get("/api/recipes")
     def library(request: Request):
@@ -123,13 +128,15 @@ def create_app(settings: Settings | None = None):
         notes: str = Form("", max_length=12000),
     ):
         if not video.size or video.size > MAX_BYTES:
-            raise HTTPException(413, "Choose a nonempty video under 100 MB.")
+            raise HTTPException(
+                413, f"Choose a nonempty video up to {MAX_BYTES / 1024**3:g} GiB."
+            )
         try:
             container(video.file.read(16))
             video.file.seek(0)
         except ClipError as exc:
             raise HTTPException(415, str(exc)) from exc
-        if shutil.disk_usage(db.clips).free < 1024**3:
+        if shutil.disk_usage(db.clips).free < video.size + 1024**3:
             raise HTTPException(507, "Storage is full. Please remove an older recording.")
         key = secrets.token_hex(16)
         folder = db.clips / key

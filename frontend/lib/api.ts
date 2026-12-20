@@ -2,7 +2,15 @@ export type Config = {
   engine: "cpu" | "gpu" | "aws";
   days: number;
   maxBytes: number;
+  maxSeconds: number;
 };
+export function videoLimits(config: Config | null) {
+  const maxBytes = config?.maxBytes ?? 2 * 1024 ** 3;
+  const maxSeconds = config?.maxSeconds ?? 15 * 60;
+  const size = `${maxBytes / 1024 ** 3} GiB`;
+  const label = `Up to ${maxSeconds / 60} minutes · ${size}`;
+  return { maxBytes, maxSeconds, size, label };
+}
 export type Summary = {
   id: string;
   title: string;

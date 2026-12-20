@@ -1,5 +1,8 @@
 import { ArrowUpRight, BookOpen, Upload, Video } from "lucide-react";
+import { Config, videoLimits } from "../lib/api";
+
 type Props = {
+  config: Config | null;
   open: (camera: boolean) => void;
   example: () => void;
   book: () => void;
@@ -48,7 +51,7 @@ function Sketch({ index }: { index: number }) {
     </svg>
   );
 }
-export default function Home({ open, example, book }: Props) {
+export default function Home({ config, open, example, book }: Props) {
   return (
     <>
       <section className="hero">
@@ -73,7 +76,7 @@ export default function Home({ open, example, book }: Props) {
             </button>
           </div>
           <small>
-            MP4, MOV or WebM <span>·</span> Up to 15 minutes
+            MP4, MOV or WebM <span>·</span> {videoLimits(config).label}
           </small>
         </div>
         <button

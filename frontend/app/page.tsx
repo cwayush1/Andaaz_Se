@@ -100,6 +100,7 @@ export default function App() {
           <Library config={config} create={() => setCamera(false)} />
         ) : (
           <Home
+            config={config}
             open={setCamera}
             example={() => (location.hash = "example")}
             book={() => (location.hash = "book")}
