@@ -26,13 +26,23 @@ class Settings:
     gpu_python: str = os.getenv("GPU_PYTHON", "")
     ocr: bool = os.getenv("GPU_OCR") == "1"
     host: str = os.getenv("PUBLIC_HOST", "")
+    public_access: bool = os.getenv("PUBLIC_ACCESS") == "1"
 
     def __post_init__(self):
         if self.engine not in {"cpu", "gpu", "aws"}:
             raise ValueError("ENGINE must be cpu, gpu or aws.")
         if not 1 <= self.days <= 365:
             raise ValueError("Choose 1 to 365 days for retention.")
-        if self.engine == "aws" and not (self.bucket and self.model and self.password):
-            raise ValueError("Set TRANSCRIBE_BUCKET, BEDROCK_MODEL_ID and ACCESS_PASSWORD.")
-        if self.host and not (self.secure and self.password):
-            raise ValueError("PUBLIC_HOST requires SECURE_COOKIE=1 and ACCESS_PASSWORD.")
+        if self.engine == "aws" and not (self.bucket and self.model):
+            raise ValueError("Set TRANSCRIBE_BUCKET and BEDROCK_MODEL_ID.")
+        if self.host and not self.secure:
+            raise ValueError("PUBLIC_HOST requires SECURE_COOKIE=1.")
+        if self.public_access:
+            if not self.host or self.password:
+                raise ValueError(
+                    "PUBLIC_ACCESS=1 requires PUBLIC_HOST and an empty ACCESS_PASSWORD."
+                )
+        elif (self.host or self.engine == "aws") and not self.password:
+            raise ValueError(
+                "Set ACCESS_PASSWORD or explicitly enable PUBLIC_ACCESS=1 for HTTPS."
+            )
