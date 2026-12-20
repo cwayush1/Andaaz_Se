@@ -59,6 +59,50 @@ def test_private_kitchen_password(tmp_path):
         assert c.get("/api/config", auth=("cook", "hello")).status_code == 200
 
 
+@pytest.mark.parametrize(
+    ("host", "secure", "password", "public_access"),
+    [
+        ("kitchen.example.org", True, "", False),
+        ("kitchen.example.org", False, "", True),
+        ("", True, "", True),
+        ("kitchen.example.org", True, "private", True),
+    ],
+)
+def test_reject_unsafe_access_settings(host, secure, password, public_access):
+    with pytest.raises(ValueError):
+        Settings(
+            engine="cpu", host=host, secure=secure, password=password, public_access=public_access
+        )
+
+
+def test_public_https_keeps_cookbooks_separate(tmp_path, video):
+    settings = Settings(
+        data=tmp_path,
+        engine="aws",
+        bucket="test",
+        model="test",
+        host="kitchen.example.org",
+        secure=True,
+        password="",
+        public_access=True,
+    )
+    with TestClient(
+        create_app(settings), base_url="https://kitchen.example.org", headers={"X-Andaaz": "1"}
+    ) as c:
+        response = c.get("/api/config")
+        assert response.status_code == 200
+        assert "www-authenticate" not in response.headers
+        assert response.json()["engine"] == "aws"
+        assert "secure" in response.headers["set-cookie"].lower()
+        assert c.get("/api/config", headers={"Host": "unexpected.example.org"}).status_code == 400
+        url, row = submit(c, video)
+        assert row["state"] == "ready"
+        assert c.get(url + "/media/clip.mp4").status_code == 200
+        c.cookies.clear()
+        assert c.get("/api/recipes").json() == []
+        assert c.get(url + "/media/clip.mp4").status_code == 404
+
+
 def test_disallow_cross_site(client):
     assert (
         client.post("/api/recipes", headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
